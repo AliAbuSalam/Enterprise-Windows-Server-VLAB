@@ -1,7 +1,7 @@
 param(
   [securestring]$DefaultPassword,
-  [boolean]$UseDefaultPasswordFromConfig = $false,
-  [boolean]$SkipDefaultPassword
+  [switch]$UseDefaultPasswordFromConfig = $false,
+  [switch]$SkipDefaultPassword = $false
 )
 
 $ConfigFilePath = Join-Path -Path $PSscriptRoot -ChildPath "add-bulk-groups-and-users-config.json"
@@ -19,35 +19,41 @@ function AssignDefaultPassword {
     [String]$PassFromConfig,
     [Int]$MinPassLength = 7
   )
+  if($MinPassLength -lt 7){
+    $MinPassLength = 7
+  }
 
   # Define the source of default password
-  $DefaultPasswordFromConfigFileExist = $null -ne $PassFromConfig
-  if($null -ne $DefaultPass -and $DefaultPass.Length -ge $MinimumLength){
-    return $DefaultPass
-  } elseif(
-      $null -ne $PassFromConfig -and
-      $PassFromConfig.length -ge $MinimumLength
-    ) {
-    return ConvertTo-SecureString -String $PassFromConfig -AsPlainText -Force
-  } else {  
-    if($DefaultPasswordFromConfigFileExist -and 
-      $ConfigFile.DefaultPassword -lt $MinimumLength
-    ){
-      Write-Warning "Default Password is too short."
+  $DefaultPasswordFromConfigFileExist = -not [string]::IsNullOrWhiteSpace($PassFromConfig)
+  if($DefaultPass.Length -gt 0){ #
+    if($DefaultPass.Length -ge $MinPassLength){
+      Write-Host "Found Default password from parameter. set Default Password from parameter" -ForegroundColor "green"
+      return $DefaultPass
     } else {
-      Write-Warning "Default Password for Users creation is not found."
+      Write-Warning "Default Password sent by parameter is too short. Cannot be used."
     }
-    $IsCredentialValid = $false
-    While(-not $IsCredentialValid){
-      $PassObj = PasswordPrompt
-      $TempId1 = [PSCredential]::New('temp', $PassObj.PassInput)
-      $TempId2 = [PSCredential]::New('temp2', $PassObj.PassCOnfirm)
-      if($TempId1.GetNetworkCredential().Password -ceq $TempId2.GetNetworkCredential().Password){
-        $IsCredentialValid = $true
-        return $TempId1.GetNetworkCredential().Password
-      } else {
-        Write-Warning "The password you put in the first and second time is not the same. Please re-enter password."
-      }
+  }
+
+  if($DefaultPasswordFromConfigFileExist) {
+    if($PassFromConfig.Length -ge $MinPassLength){
+      Write-Host "Default Password found on config file. Set Default Password from config file." -ForegroundColor "green"
+      return ConvertTo-SecureString -String $PassFromConfig -AsPlainText -Force
+    } else {
+      Write-Warning "Default Password found on config file is too short. It cannot be used."
+    }
+  }
+
+  Write-Warning "Default Password for Users creation is not found."
+  $IsCredentialValid = $false
+  While(-not $IsCredentialValid){
+    $PassObj = PasswordPrompt -MinimumLength $MinPassLength
+    $TempId1 = [PSCredential]::New('temp', $PassObj.PassInput)
+    $TempId2 = [PSCredential]::New('temp2', $PassObj.PassCOnfirm)
+    if($TempId1.GetNetworkCredential().Password -ceq $TempId2.GetNetworkCredential().Password){
+      $IsCredentialValid = $true
+      return $TempId1.GetNetworkCredential().Password
+    } else {
+      Write-Warning "The password you put in the first and second time is not the same. Please re-enter password."
     }
   }
 }
@@ -67,6 +73,9 @@ function CheckPasswordValidity {
 }
 
 function PasswordPrompt {
+  Param(
+    [int]$MinimumLength
+  )
   $DefaultPassInput = Read-Host "Please enter default password: " -AsSecureString
   $IsPasswordValid = CheckPasswordValidity -Password $DefaultPassInput -MinimumLength $MinimumLength
   while(-not $IsPasswordValid){
@@ -88,10 +97,12 @@ if($UsersCount -gt 0){
     Write-Warning "Default password is skipped. Make sure every users have password set up."
   } else {
     $PassFromConfig = $null
+    Write-Host "is UseDefaultPasswordFromConfig null: $($null -eq $UserDefaultPasswordFromConfig)"
+    Write-Host "is Config File Default Password null: $($null -eq $ConfigFile.DefaultPassword)"
     if($UseDefaultPasswordFromConfig -and $ConfigFile.DefaultPassword -is [string]){
       $PassFromConfig = $ConfigFile.DefaultPassword
     }
-    [int]$MinLength
+    [int]$MinLength = 0
     [int]::TryParse($ConfigFile.MinimumPasswordLength, [ref]$MinLength)
     $DefaultPass = AssignDefaultPassword -DefaultPass $DefaultPassword -PassFromConfig $PassFromConfig -MinPassLength $MinLength
   }
@@ -164,16 +175,39 @@ if($GroupsCount -gt 0){
   Write-Host "No Groups or Groups CSV detected. Skipping Groups Creation"
 }
 
-if($UsersCount -gt 0){
-  $UsersArray = ConvertObjectsToHashTables($UsersObjectArray)
+# if($UsersCount -gt 0){
+#   $UsersArray = ConvertObjectsToHashTables($UsersObjectArray)
+#   $UsersArray | ForEach-Object {
+#     $params = $_
+#     $params["Name"] = "$($_.GivenName) $($_.Surname)"
+#     $params["DisplayName"] = $params["Name"]
+#     $params["UserPrincipalName"] = "$($params.SAMAccountName)@$($ConfigFile.domain)"
 
-  $UsersArray | ForEach-Object {
-    $params = $_
-    $params["Name"] = "$($_.GivenName) $($_.Surname)"
-    $params["DisplayName"] = $params["Name"]
-    $params["UserPrincipalName"] = "$($params.SAMAccountName)@$($ConfigFile.domain)"
-  }
-}
+#     $TempVar = $false
+#     [Bool]::TryParse($params.Enabled, [ref]$TempVar)
+#     $params["Enabled"] = $TempVar
+
+#     $HasWorkingPassword = [string]::IsNullOrWhiteSpace($params.AccountPassword)
+#     if($HasWorkingPassword -and -not $SkipDefaultPassword){
+#       Write-Warning "User $($params.Name) password is not detected. Using default password."
+#       $params["AccountPassword"] = $DefaultPass
+#     }
+#     if(-not $HasWorkingPassword -and $SkipDefaultPassword -and $params.Enabled){
+#       Write-Warning "User has no working password and cannot be 'Enabled'. Skip creating user."
+#       $Summary.Users.Skipped++
+#     } else {
+#       try {
+#         New-ADUser @params
+#       } catch {
+#         Write-Error "Creation of user with parameter below has failed. Reasons: $PSItem"
+#         $params | Format-Table -AutoSize | Out-String | Write-Host -ForegroundColor "Yellow" 
+#         $Summary.Users.Failed++
+#         return
+#       }
+#       $Summary.Users.Created++
+#     }
+#   }
+# }
 
 # Write-Host "The script finished running. Summary: "
 # $Summary | Format-Table | Out-Host
