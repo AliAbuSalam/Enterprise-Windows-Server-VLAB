@@ -51,7 +51,7 @@ function AssignDefaultPassword {
     $TempId2 = [PSCredential]::New('temp2', $PassObj.PassCOnfirm)
     if($TempId1.GetNetworkCredential().Password -ceq $TempId2.GetNetworkCredential().Password){
       $IsCredentialValid = $true
-      return $TempId1.GetNetworkCredential().Password
+      return ConvertTo-SecureString -String $TempId1.GetNetworkCredential().Password -AsPlainText -Force
     } else {
       Write-Warning "The password you put in the first and second time is not the same. Please re-enter password."
     }
