@@ -137,6 +137,15 @@ function ConvertObjectsToHashTables {  # convert Array of objects to Array of Ha
   )
 }
 
+function ParseToBool {
+  param(
+    [string]$StringToParse
+  )
+  $TempVar = $false
+  [boolean]::TryParse($StringToParse.ToLower().Trim(), [ref]$TempVar) | Out-Null
+  return $TempVar
+}
+
 if($GroupsCount -gt 0){
   $GroupsArray = ConvertObjectsToHashTables($GroupsObjectsArray)
   
