@@ -184,39 +184,38 @@ if($GroupsCount -gt 0){
   Write-Host "No Groups or Groups CSV detected. Skipping Groups Creation"
 }
 
-# if($UsersCount -gt 0){
-#   $UsersArray = ConvertObjectsToHashTables($UsersObjectArray)
-#   $UsersArray | ForEach-Object {
-#     $params = $_
-#     $params["Name"] = "$($_.GivenName) $($_.Surname)"
-#     $params["DisplayName"] = $params["Name"]
-#     $params["UserPrincipalName"] = "$($params.SAMAccountName)@$($ConfigFile.domain)"
+if($UsersCount -gt 0){
+  $UsersArray = ConvertObjectsToHashTables($UsersObjectArray) 
+  $UsersArray | ForEach-Object {
+    $params = $_
+    $params["Name"] = "$($_.GivenName) $($_.Surname)"
+    $params["DisplayName"] = $params["Name"]
+    $params["UserPrincipalName"] = "$($params.SAMAccountName)@$($ConfigFile.domain)"    
+    $params["Enabled"] = ParseToBool -StringToParse $($params.Enabled)
+    $params["ChangePasswordAtLogon"] = ParseToBool -StringToParse $($params.ChangePasswordAtLogon)
 
-#     $TempVar = $false
-#     [Bool]::TryParse($params.Enabled, [ref]$TempVar)
-#     $params["Enabled"] = $TempVar
-
-#     $HasWorkingPassword = [string]::IsNullOrWhiteSpace($params.AccountPassword)
-#     if($HasWorkingPassword -and -not $SkipDefaultPassword){
-#       Write-Warning "User $($params.Name) password is not detected. Using default password."
-#       $params["AccountPassword"] = $DefaultPass
-#     }
-#     if(-not $HasWorkingPassword -and $SkipDefaultPassword -and $params.Enabled){
-#       Write-Warning "User has no working password and cannot be 'Enabled'. Skip creating user."
-#       $Summary.Users.Skipped++
-#     } else {
-#       try {
-#         New-ADUser @params
-#       } catch {
-#         Write-Error "Creation of user with parameter below has failed. Reasons: $PSItem"
-#         $params | Format-Table -AutoSize | Out-String | Write-Host -ForegroundColor "Yellow" 
-#         $Summary.Users.Failed++
-#         return
-#       }
-#       $Summary.Users.Created++
-#     }
-#   }
-# }
+    $HasWorkingPassword = -not [string]::IsNullOrWhiteSpace($params.AccountPassword)
+    if(-not $HasWorkingPassword -and -not $SkipDefaultPassword){
+      Write-Warning "User $($params.Name) password is not detected. Using default password."
+      $params["AccountPassword"] = $DefaultPass
+    }
+    if(-not $HasWorkingPassword -and $SkipDefaultPassword -and $params.Enabled){
+      Write-Warning "User has no working password and cannot be 'Enabled'. Skip creating user."
+      $Summary.Users.Skipped++
+    } else {
+      try {
+        $params["AccountPassword"] = ConvertTo-SecureString -String $($params.AccountPassword) -AsPlainText -Force
+        New-ADUser @params
+      } catch {
+        Write-Error "Creation of user with parameter below has failed. Reasons: $PSItem"
+        $params | Format-Table -AutoSize | Out-String | Write-Host -ForegroundColor "Yellow" 
+        $Summary.Users.Failed++
+        return
+      }
+      $Summary.Users.Created++
+    }
+  }
+}
 
 # Write-Host "The script finished running. Summary: "
 # $Summary | Format-Table | Out-Host
