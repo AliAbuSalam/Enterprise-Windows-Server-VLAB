@@ -109,13 +109,13 @@ if($UsersCount -gt 0){
 }
 
 # Create Groups from $GroupsArray
-$Summary = [PSCustomObject]@{
-  Groups = {
+$Summary = @{
+  Groups = @{
     Created = 0
     Skipped = 0
     Failed = 0
   }
-  Users = {
+  Users = @{
     Created = 0
     Skipped = 0
     Failed = 0
