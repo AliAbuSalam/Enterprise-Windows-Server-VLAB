@@ -217,5 +217,6 @@ if($UsersCount -gt 0){
   }
 }
 
-# Write-Host "The script finished running. Summary: "
-# $Summary | Format-Table | Out-Host
+Write-Host "The script finished running. Summary: "
+$Summary.Groups | Format-Table | Out-Host
+$Summary.Users | Format-Table | Out-Host
