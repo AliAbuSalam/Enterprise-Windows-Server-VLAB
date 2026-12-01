@@ -3,7 +3,6 @@ param(
   [switch]$UseDefaultPasswordFromConfig = $false,
   [switch]$SkipDefaultPassword = $false
 )
-
 $ConfigFilePath = Join-Path -Path $PSscriptRoot -ChildPath "add-bulk-groups-and-users-config.json"
 $ConfigFile = Get-Content -Path $ConfigFilePath | ConvertFrom-Json
 
@@ -198,22 +197,24 @@ if($UsersCount -gt 0){
     if(-not $HasWorkingPassword -and -not $SkipDefaultPassword){
       Write-Warning "User $($params.Name) password is not detected. Using default password."
       $params["AccountPassword"] = $DefaultPass
-    }
-    if(-not $HasWorkingPassword -and $SkipDefaultPassword -and $params.Enabled){
+    } elseif(-not $HasWorkingPassword -and $SkipDefaultPassword -and $params.Enabled){
       Write-Warning "User has no working password and cannot be 'Enabled'. Skip creating user."
       $Summary.Users.Skipped++
+      return
     } else {
-      try {
-        $params["AccountPassword"] = ConvertTo-SecureString -String $($params.AccountPassword) -AsPlainText -Force
-        New-ADUser @params
-      } catch {
-        Write-Error "Creation of user with parameter below has failed. Reasons: $PSItem"
-        $params | Format-Table -AutoSize | Out-String | Write-Host -ForegroundColor "Yellow" 
-        $Summary.Users.Failed++
-        return
-      }
-      $Summary.Users.Created++
+      $params["AccountPassword"] = ConvertTo-SecureString -String $($params.AccountPassword) -AsPlainText -Force
     }
+    
+    try {
+      Write-Host "Account password length: $($params.AccountPassword.Length)"
+      New-ADUser @params
+    } catch {
+      Write-Error "Creation of user with parameter below has failed. Reasons: $PSItem"
+      $params | Format-Table -AutoSize | Out-String | Write-Host -ForegroundColor "Yellow" 
+      $Summary.Users.Failed++
+      return
+    }
+    $Summary.Users.Created++
   }
 }
 
