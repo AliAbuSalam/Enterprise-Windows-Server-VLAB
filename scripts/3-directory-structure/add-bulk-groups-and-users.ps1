@@ -155,8 +155,7 @@ if($GroupsCount -gt 0){
       $Summary.Groups.Failed++
       return
     }
-  
-    $existingGroup = Get-ADGroup -Filter "Name -eq '$($params.Name)'" -SearchBase $params.Path -SearchScope OneLevel
+    $existingGroup = Get-ADGroup -Filter "Name -eq '$($params.Name)'" -SearchBase "$($params.Path)" -SearchScope OneLevel
   
     # Skip the group creation if group with the same name and path already exist.
     if(-not [string]::IsNullOrWhiteSpace($existingGroup)){ 
@@ -204,7 +203,6 @@ if($UsersCount -gt 0){
     }
     
     try {
-      Write-Host "Account password length: $($params.AccountPassword.Length)"
       New-ADUser @params
       $Summary.Users.Created++
     } catch {
