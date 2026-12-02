@@ -171,7 +171,6 @@ if($GroupsCount -gt 0){
         $Summary.Groups.Failed++
         return
       }
-      Write-Host "created!!!!"
       Write-Host "index: $index"
       $Summary.Groups.Created++
     }
@@ -184,6 +183,15 @@ if($UsersCount -gt 0){
   $UsersArray = ConvertObjectsToHashTables($UsersObjectArray) 
   $UsersArray | ForEach-Object {
     $params = $_
+
+    $IsUserExist = Get-ADUser -Filter "SAMAccountName -eq '$($params.SAMAccountName)'" `
+      -SearchBase "$($params.Path)" -SearchScope 1
+    if($null -ne $IsUserExist){
+      Write-Host "User with SAMAccountName:$($params.SAMAccountName) already exist on path:$($params.Path)"
+      Write-Host "Skip creation of user"
+      $Summary.Users.Skipped++
+      return
+    }
     $params["Name"] = "$($_.GivenName) $($_.Surname)"
     $params["DisplayName"] = $params["Name"]
     $params["UserPrincipalName"] = "$($params.SAMAccountName)@$($ConfigFile.domain)"    
@@ -227,6 +235,8 @@ if($UsersCount -gt 0){
   }
 }
 
-Write-Host "The script finished running. Summary: "
+Write-Host "The script finished running."
+Write-Host "Summary of groups:"
 $Summary.Groups | Format-Table | Out-Host
+Write-Host "Summary of users:"
 $Summary.Users | Format-Table | Out-Host
