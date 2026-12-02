@@ -213,9 +213,21 @@ if($UsersCount -gt 0){
       Write-Error "Creation of user with parameter below has failed. Reasons: $PSItem"
       $params | Format-Table -AutoSize | Out-String | Write-Host -ForegroundColor "Yellow" 
       $Summary.Users.Failed++
-      return
+      try{ #Removing any failed user creation
+        Write-Host "Cleaning failed user creation..."
+        $BrokenUser = Get-ADUser -filter "SAMAccountName -eq '$($params.SamAccountName)'" `
+          -SearchBase "$($params.Path)" -SearchScope 1 
+        if($null -ne $BrokenUser){
+          Set-ADObject $BrokenUser -ProtectedFromAccidentalDeletion:$false
+          Remove-ADUser -Identity $BrokenUser -Confirm:$false
+          Write-Host "Successfully cleaned failed user creation."
+        } else {
+          Write-Host "Cannot find the failed user in domain."
+        }
+      } catch {
+        Write-Error "Something wrong with the failed user creation. Reasons: $PSItem"
+      }
     }
-    $Summary.Users.Created++
   }
 }
 
