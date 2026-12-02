@@ -6,7 +6,7 @@ param(
 $ConfigFilePath = Join-Path -Path $PSscriptRoot -ChildPath "add-bulk-groups-and-users-config.json"
 $ConfigFile = Get-Content -Path $ConfigFilePath | ConvertFrom-Json
 
-$GroupsObjectsArray = @(Import-Csv -Path $ConfigFile.groupsCSV)
+$GroupsObjectArray = @(Import-Csv -Path $ConfigFile.groupsCSV)
 $UsersObjectArray = @(Import-Csv -Path $ConfigFile.usersCSV)
 
 $GroupsCount = $GroupsObjectArray.Count
