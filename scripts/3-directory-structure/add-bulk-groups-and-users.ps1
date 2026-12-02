@@ -146,7 +146,7 @@ function ParseToBool {
 }
 
 if($GroupsCount -gt 0){
-  $GroupsArray = ConvertObjectsToHashTables($GroupsObjectsArray)
+  $GroupsArray = ConvertObjectsToHashTables($GroupsObjectArray)
   
   $GroupsArray | ForEach-Object {
     $params = $_
