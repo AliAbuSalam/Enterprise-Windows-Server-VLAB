@@ -96,8 +96,6 @@ if($UsersCount -gt 0){
     Write-Warning "Default password is skipped. Make sure every users have password set up."
   } else {
     $PassFromConfig = $null
-    Write-Host "is UseDefaultPasswordFromConfig null: $($null -eq $UserDefaultPasswordFromConfig)"
-    Write-Host "is Config File Default Password null: $($null -eq $ConfigFile.DefaultPassword)"
     if($UseDefaultPasswordFromConfig -and $ConfigFile.DefaultPassword -is [string]){
       $PassFromConfig = $ConfigFile.DefaultPassword
     }
