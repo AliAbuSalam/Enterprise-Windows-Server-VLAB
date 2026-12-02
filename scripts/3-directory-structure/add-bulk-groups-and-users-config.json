@@ -1,0 +1,6 @@
+{
+  "domain": "corp.local",
+  "usersCSV": ".\\add-users.csv",
+  "groupsCSV": ".\\add-groups.csv",
+  "defaultPassword": "Pass1234"
+}
