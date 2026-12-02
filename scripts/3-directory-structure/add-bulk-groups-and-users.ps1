@@ -151,7 +151,7 @@ if($GroupsCount -gt 0){
   
     # Returns an error if name or path parameter is empty.
     if([string]::IsNullOrWhiteSpace($params.Name) -or [string]::IsNullOrWhiteSpace($params.Path)){
-      Write-Error "Name or Path cannot be empty!"
+      Write-Error "Creation of group failed. Name or Path cannot be empty!"
       $Summary.Groups.Failed++
       return
     }
