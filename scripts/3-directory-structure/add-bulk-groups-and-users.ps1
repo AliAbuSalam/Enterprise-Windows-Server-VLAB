@@ -24,7 +24,7 @@ function AssignDefaultPassword {
 
   # Define the source of default password
   $DefaultPasswordFromConfigFileExist = -not [string]::IsNullOrWhiteSpace($PassFromConfig)
-  if($DefaultPass.Length -gt 0){ #
+  if($DefaultPass.Length -gt 0){ 
     if($DefaultPass.Length -ge $MinPassLength){
       Write-Host "Found Default password from parameter. set Default Password from parameter" -ForegroundColor "green"
       return $DefaultPass
