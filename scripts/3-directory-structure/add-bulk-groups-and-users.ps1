@@ -208,6 +208,7 @@ if($UsersCount -gt 0){
     try {
       Write-Host "Account password length: $($params.AccountPassword.Length)"
       New-ADUser @params
+      $Summary.Users.Created++
     } catch {
       Write-Error "Creation of user with parameter below has failed. Reasons: $PSItem"
       $params | Format-Table -AutoSize | Out-String | Write-Host -ForegroundColor "Yellow" 
